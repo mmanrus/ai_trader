@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://user:pass@localhost:5432/trading_platform"
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+  PREMIUM
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum TradeStatus {
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum OrderType {
+  MARKET
+  LIMIT
+  STOP_LOSS
+  TAKE_PROFIT
+}
+
+enum OrderStatus {
+  PENDING
+  FILLED
+  CANCELLED
+  EXPIRED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  FEE
+  PERFORMANCE_FEE
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum Timeframe {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum TradeType {
+  BUY
+  SELL
+}
+
+enum TransactionProvider {
+  GCASH
+  MASTERCARD
+  INTERNAL
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  subscriptionTier SubscriptionTier @default(FREE)
+  kycStatus     KycStatus @default(PENDING)
+  balance       Decimal   @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+  trades        Trade[]
+  orders        Order[]
+  transactions  Transaction[]
+  analytics     UserAnalytics[]
+}
+
+model Trade {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  pair          String
+  type          TradeType
+  amount        Decimal
+  entryPrice    Decimal
+  exitPrice     Decimal?
+  stopLoss      Decimal?
+  takeProfit    Decimal?
+  status        TradeStatus @default(OPEN)
+  pnl           Decimal?
+  openedAt      DateTime  @default(now())
+  closedAt      DateTime?
+  @@index([userId, status, openedAt])
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  pair          String
+  type          TradeType
+  orderType     OrderType
+  targetPrice   Decimal
+  amount        Decimal
+  status        OrderStatus @default(PENDING)
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+  @@index([userId, status, createdAt])
+}
+
+model Transaction {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  type          TransactionType
+  amount        Decimal
+  currency      String
+  status        TransactionStatus @default(PENDING)
+  provider      TransactionProvider
+  externalRef   String?
+  metadata      Json?
+  createdAt     DateTime  @default(now())
+  completedAt   DateTime?
+}
+
+model UserAnalytics {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  timeframe     Timeframe
+  totalTrades   Int
+  winCount      Int
+  lossCount     Int
+  winRate       Decimal
+  totalPnl      Decimal
+  bestTrade     Decimal?
+  worstTrade    Decimal?
+  calculatedAt  DateTime @default(now())
+  @@index([userId, timeframe, calculatedAt])
+}

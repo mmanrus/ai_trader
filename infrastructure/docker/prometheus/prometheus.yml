@@ -1,0 +1,35 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'trading_platform'
+    static_configs:
+      - targets: ['gateway:3000', 'user-service:3001', 'trading-engine:3002', 'ai-analytics:3003', 'payment-service:3004', 'market-data:3005', 'notification-service:3006', 'news-scraper:3007', 'analytics-service:3008']
+    metrics_path: '/metrics'
+    scheme: http
+
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:9187']  # Assuming postgres exporter is available on this port
+    # Note: For actual PostgreSQL metrics, you might need to use a postgres exporter.
+    # For simplicity, we are just checking the health of the postgres container via a dummy target.
+    # In a real setup, you would use something like: https://github.com/prometheus-community/postgres_exporter
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:9121']  # Redis exporter port
+    # Similarly, for Redis metrics, you would use a redis exporter.
+
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9101']  # Kafka exporter port (if using kafka_exporter)
+    # Note: For Kafka, you can use the kafka_exporter from https://github.com/danielqsj/kafka_exporter
+
+  - job_name: 'minio'
+    static_configs:
+      - targets: ['minio:9000']
+    metrics_path: '/minio/prometheus/metrics'
+    scheme: http
+
+  # Add more services as needed
